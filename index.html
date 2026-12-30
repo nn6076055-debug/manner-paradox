@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>マナー・パラドックス</title>
-<meta name="description" content="特急列車、駅のホーム、コンビニ、映画館を歩く、一人称3Dの日本語ブラックユーモアゲーム。手がかりから迷惑な人を探し、注意・報告・パンチ・キックを選ぶと結末が変わる。手を出すと自分が逮捕される。スマホのタッチとPCのキーボードで遊べる。">
+<meta name="description" content="特急列車、駅のホーム、コンビニ、映画館を歩く、一人称3Dの日本語ギャグゲーム。手がかりから迷惑な人を探し、パンチ・キック・注意で懲らしめると結末が変わる。無関係な人を殴ると警察が来る。スマホのタッチとPCのキーボードで遊べる。">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#1d232b;color:#f6f0e2;font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
@@ -65,7 +65,7 @@ else {
   // 進まなくなったときも、黙って固まらずに知らせる（起動はそのまま続ける）
   const wait = () => { clearTimeout(slow); slow = setTimeout(() => { if (!done) msg.textContent += '（時間がかかっています。Wi-Fiで開き直すと直ることがあります）'; }, 30000); };
   wait();
-  new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1803372,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+  new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1804588,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
     onProgress(now, total) {
       seen = now; wait();
       if (total > 0) bar.value = Math.min(1, now / total);
