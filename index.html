@@ -12,6 +12,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d232b;color:#f6f0e2;
 #load h1{margin:0;font-size:clamp(28px,8vw,42px);line-height:1.15;color:#ffb347}
 #load p{margin:0}
 progress{width:min(300px,78vw);height:8px;margin:auto;accent-color:#ffb347}
+#load p{max-width:34em}
+#help{display:grid;gap:14px;justify-items:center}#help[hidden]{display:none}
+#help button{min-height:48px;padding:0 28px;border:0;border-radius:8px;background:#ffb347;color:#1d232b;font:inherit;font-weight:700}
+#info{margin:0;max-width:86vw;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font:13px/1.6 inherit;color:#b9c0c8;-webkit-user-select:text;user-select:text}
 </style>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -19,20 +23,57 @@ progress{width:min(300px,78vw);height:8px;margin:auto;accent-color:#ffb347}
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
-<div id="load"><h1>マナー・パラドックス</h1><progress id="bar" max="1" value="0"></progress><p id="msg">街を準備しています</p></div>
+<div id="load"><h1>マナー・パラドックス</h1><progress id="bar" max="1" value="0"></progress><p id="msg">街を準備しています</p><div id="help" hidden><p id="how"></p><button id="again">もう一度試す</button><pre id="info"></pre></div></div>
 <script src="index.js"></script>
 <script>
 {
-const load = document.getElementById('load'), bar = document.getElementById('bar'), msg = document.getElementById('msg');
-const fail = e => { bar.hidden = true; msg.textContent = '起動できませんでした。ページを開き直すか、別のブラウザで試してください。（' + (e && e.message || e) + '）'; console.error(e); };
-const missing = Engine.getMissingFeatures({ threads: false });
-if (missing.length) fail(missing.join(', '));
-else new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1793920,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
-  onProgress(now, total) {
-    if (total > 0) bar.value = Math.min(1, now / total);
-    msg.textContent = '街を準備しています　' + (now / 1048576).toFixed(0) + 'MB' + (total > 0 ? ' / ' + (total / 1048576).toFixed(0) + 'MB' : '');
-  }
-}).then(() => load.remove(), fail);
+const $ = id => document.getElementById(id), load = $('load'), bar = $('bar'), msg = $('msg');
+let stage = '確認', done = false, seen = 0, slow;
+const wasmOk = bytes => { try { return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,...bytes])); } catch (e) { return false; } };
+const simd = wasmOk([1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+const eh = wasmOk([1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11]);
+let gl = 'なし';
+try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (g) { gl = 'あり'; const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { gl = String(e); }
+// 原因と対処を画面に出す。情報は表示するだけで、どこにも送らない。
+const fail = (why, how, e) => {
+  if (done) return;
+  done = true; clearTimeout(slow);
+  bar.hidden = true;
+  msg.textContent = '起動できませんでした。' + why;
+  $('how').textContent = how;
+  const v = (navigator.userAgent.match(/(?:Version|CriOS|Chrome|Firefox|FxiOS)\/[\d.]+/) || ['不明'])[0], os = (navigator.userAgent.match(/OS (\d+[_\d]*)|Android [\d.]+|Windows NT [\d.]+/) || ['不明'])[0].replace(/_/g, '.');
+  $('info').textContent = ['段階: ' + stage, 'エラー: ' + (e && (e.message || e.name) || e || 'なし'), '端末: ' + os + ' / ' + v, 'WebGL2: ' + gl + ' / WASM: ' + (typeof WebAssembly === 'object' ? 'あり' : 'なし') + ' / SIMD: ' + (simd ? 'あり' : 'なし') + ' / 例外: ' + (eh ? 'あり' : 'なし'), '読み込み: ' + (seen / 1048576).toFixed(1) + 'MB'].join('\n');
+  $('help').hidden = false;
+  if (e) console.error(e);
+};
+const LOCK = 'iPhoneの「ロックダウンモード」がオンなら、Safariのアドレス欄の左のボタン →「Webサイトの設定」で、このサイトだけオフにできます。オフの場合は、設定 → 一般 → ソフトウェアアップデートでiOSを更新してください。';
+const broke = e => {
+  const t = String(e && (e.message || e) || '');
+  if (/load failed|failed loading|failed to fetch|network/i.test(t)) fail('データの読み込みが途中で切れました。', '電波のよい場所かWi-Fiで、「もう一度試す」を押してください。', e);
+  else if (/memory|call stack/i.test(t)) fail('メモリが足りません。', 'ほかのタブとアプリを閉じてから、「もう一度試す」を押してください。', e);
+  else fail('ゲームの開始中に問題が起きました。', '下の文字が入った画面を開発者に見せてください。', e);
+};
+$('again').onclick = () => location.reload();
+addEventListener('unhandledrejection', e => broke(e.reason));
+addEventListener('error', e => { if (e.message) broke(e.error || e.message); });
+if (typeof WebAssembly !== 'object') fail('このブラウザではゲームの本体を動かせません。', LOCK);
+else if (gl !== 'あり') fail('このブラウザでは3D表示（WebGL2）が使えません。', LOCK);
+else if (!simd || !eh) fail('ブラウザが古いため、ゲームの本体を動かせません。', 'iPhoneはiOS 16.4以降が必要です。設定 → 一般 → ソフトウェアアップデートで更新してください。');
+else if (typeof Engine === 'undefined') fail('データの読み込みが途中で切れました。', '電波のよい場所かWi-Fiで、「もう一度試す」を押してください。', 'index.js');
+else {
+  stage = '読み込み';
+  // 進まなくなったときも、黙って固まらずに知らせる（起動はそのまま続ける）
+  const wait = () => { clearTimeout(slow); slow = setTimeout(() => { if (!done) msg.textContent += '（時間がかかっています。Wi-Fiで開き直すと直ることがあります）'; }, 30000); };
+  wait();
+  new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1793920,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+    onProgress(now, total) {
+      seen = now; wait();
+      if (total > 0) bar.value = Math.min(1, now / total);
+      if (total > 0 && now >= total) stage = '本体の準備と開始';
+      if (!done) msg.textContent = '街を準備しています　' + (now / 1048576).toFixed(0) + 'MB' + (total > 0 ? ' / ' + (total / 1048576).toFixed(0) + 'MB' : '');
+    }
+  }).then(() => { if (!done) { done = true; clearTimeout(slow); load.remove(); } }, broke);
+}
 }
 </script>
 </body>
