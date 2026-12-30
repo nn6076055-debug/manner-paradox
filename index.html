@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>マナー・パラドックス</title>
+<meta name="description" content="特急列車、駅のホーム、コンビニ、映画館を歩く、一人称3Dの日本語ブラックユーモアゲーム。手がかりから迷惑な人を探し、注意・報告・パンチ・キックを選ぶと結末が変わる。手を出すと自分が逮捕される。スマホのタッチとPCのキーボードで遊べる。">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d232b;color:#f6f0e2;font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#canvas{display:block;position:fixed;inset:0;outline:none;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;padding:24px;background:#1d232b;text-align:center}
+#load h1{margin:0;font-size:clamp(28px,8vw,42px);line-height:1.15;color:#ffb347}
+#load p{margin:0}
+progress{width:min(300px,78vw);height:8px;margin:auto;accent-color:#ffb347}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><h1>マナー・パラドックス</h1><progress id="bar" max="1" value="0"></progress><p id="msg">街を準備しています</p></div>
+<script src="index.js"></script>
+<script>
+{
+const load = document.getElementById('load'), bar = document.getElementById('bar'), msg = document.getElementById('msg');
+const fail = e => { bar.hidden = true; msg.textContent = '起動できませんでした。ページを開き直すか、別のブラウザで試してください。（' + (e && e.message || e) + '）'; console.error(e); };
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) fail(missing.join(', '));
+else new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1793920,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+  onProgress(now, total) {
+    if (total > 0) bar.value = Math.min(1, now / total);
+    msg.textContent = '街を準備しています　' + (now / 1048576).toFixed(0) + 'MB' + (total > 0 ? ' / ' + (total / 1048576).toFixed(0) + 'MB' : '');
+  }
+}).then(() => load.remove(), fail);
+}
+</script>
+</body>
+</html>
+
